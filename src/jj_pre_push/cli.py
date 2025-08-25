@@ -21,7 +21,12 @@ def callback(
 @app.command(
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True}
 )
-def check(ctx: typer.Context):
+def check(
+    ctx: typer.Context,
+    pre_commit_cmd: Annotated[
+        str, typer.Option(envvar="JJ_PRE_PUSH_PRE_COMMIT_CMD")
+    ] = "pre-commit",
+):
     push_args = ctx.args
     if not (jj.workspace_root() / ".pre-commit-config.yaml").exists():
         logger.info("No pre-commit config in this repo, nothing to check.")
@@ -76,7 +81,7 @@ def check(ctx: typer.Context):
                 # like the least surprising thing to do.
                 ref_opts = ["--from-ref", from_ref, "--to-ref", u.new_commit]
                 result = subprocess.run(
-                    ["pre-commit", "run", "--hook-stage", "pre-push", *ref_opts]
+                    [pre_commit_cmd, "run", "--hook-stage", "pre-push", *ref_opts]
                 )
                 if result.returncode != 0:
                     success = False
